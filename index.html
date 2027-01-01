@@ -82,7 +82,7 @@ a.bt{display:flex;align-items:center;justify-content:center;min-height:44px;padd
 #foto .edita p{margin:0;text-align:center}#foto .edita label{display:flex;flex-direction:column;gap:4px;text-align:left}
 .caixa{display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}label.caixa{cursor:pointer;color:var(--text);font-size:1rem}
 .cada{display:flex;flex-direction:row;align-items:center;gap:8px;margin-top:10px;color:var(--text);font-size:1rem}.caixa .cada input{width:72px;height:auto;text-align:center}.caixa .lin{color:var(--text);font-size:1rem;font-weight:600;display:flex;align-items:center;gap:12px;min-height:32px}.caixa input{width:24px;height:24px;flex:none;accent-color:var(--accent)}
-.caixa>button{width:100%}.caixa .dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}.caixa p.nota{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:.85rem}
+.caixa>button{width:100%}.caixa>b{display:block;margin-bottom:8px}.caixa .alerta+button,.caixa .nota+button{margin-top:10px}.caixa a{color:var(--accent)}.caixa .dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}.caixa p.nota{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:.85rem}
 #meunome{max-width:760px;margin:0 auto 8px}#meunome.limpo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:0}#meunome button{min-height:36px;padding:4px 12px}
 .dia-treino{color:var(--muted);font-size:.85rem;margin-bottom:8px}.dia-treino::first-letter{text-transform:uppercase}
 .dia-treino.retro{color:var(--alerta);border:1px solid var(--alerta);border-radius:10px;padding:8px 12px;font-weight:600}
@@ -322,6 +322,7 @@ function limpa_(o){
     if(o.has('bib')){E.desc={};const ids=E.lib.ex.map(x=>x.id);E.lib={grupos:[],ex:[]};limpaRefs(ids)}
     if(o.has('refs')){E.refs={};[E,...E.arquivo].flatMap(a=>a.data).forEach(f=>f.exercises.forEach(x=>{x.video=x.foto=''}))}
   }
+  if(meta.drive)meta.drive.pausado=true;
   // tira do aparelho as imagens que ninguém mais usa
   const usadas=new Set([...[E,...E.arquivo].flatMap(a=>a.data).flatMap(f=>f.exercises.map(x=>x.foto)),...Object.values(E.refs).map(r=>r.foto)]);
   try{Object.keys(localStorage).filter(k=>k.startsWith(IMG)&&!usadas.has(k.slice(IMG.length))).forEach(k=>localStorage.removeItem(k))}catch(e){}
@@ -366,7 +367,7 @@ const acoesRetro={
   retroEscolhe:()=>{escolhendo=true},
   retroAbre:async d=>{
     if(nv()===2){const f=E.data[+d.i],dia=diaSel;escolhendo=false;if(!await pergunta('Registrar o treino '+f.letter+' em '+data(dia)+'?'))return;
-      let i=E.history.length;while(i&&E.history[i-1].dia>dia)i--;E.history.splice(i,0,soPresenca(f,dia));salvar();aviso('Treino salvo no calendário');return}
+      let i=E.history.length;while(i&&E.history[i-1].dia>dia)i--;E.history.splice(i,0,soPresenca(f,dia));salvar();aviso('Treino salvo no calendário');backupNuvem();return}
     retro={dia:diaSel,f:copiaPara(E.data[+d.i],diaSel)};tela=+d.i;aberta=null;escolhendo=false;scrollTo(0,0)},
   editaReg:d=>{const r=E.history[+d.i];retro={dia:r.dia,i:+d.i,reg:r,f:copiaRegistro(r)};tela=0;aberta=null;escolhendo=false;scrollTo(0,0)},
   retroCancela:async()=>{if(!await pergunta(retro.i!=null?'Descartar as alterações?':'Descartar este registro?'))return;diaSel=retro.dia;retro=null;aberta=null;tela='cal';scrollTo(0,0)},
@@ -380,7 +381,7 @@ const acoesRetro={
     if(nv())semCarga(reg);
     // entra na ordem das datas, para gráficos e comparações
     let i=E.history.length;while(i&&E.history[i-1].dia>dia)i--;E.history.splice(i,0,reg);
-    retro=null;aberta=null;tela='cal';diaSel=dia;salvar();scrollTo(0,0);aviso('Treino salvo no calendário')},
+    retro=null;aberta=null;tela='cal';diaSel=dia;salvar();scrollTo(0,0);aviso('Treino salvo no calendário');backupNuvem()},
 };
 
 function render(){
@@ -423,7 +424,7 @@ function render(){
   document.documentElement.style.setProperty('--accent',typeof tela==='string'?'var(--text)':cor(fic().letter));
   $('#app').innerHTML=alerta+(tela==='cal'?vCal():tela==='graf'?vGraf()+vCardioGraf():tela==='cfg'?vCfg():tela==='fichas'?vFichas():tela==='consulta'?vConsulta():vTreino());
 }
-function vCfg(){return`<h3>Tema</h3><div class="temas">${TEMAS.map(([id,nome,bg,cor])=>`<button data-a="tema" data-t="${id}" class="${E.settings.tema===id?'ativo':''}" aria-pressed="${E.settings.tema===id}"><i style="background:linear-gradient(135deg,${bg} 50%,${cor} 50%)"></i>${nome}</button>`).join('')}</div><label class="caixa"><span class="lin"><input type="checkbox" data-cfg="cronometro" ${E.settings.cronometro?'checked':''}><span>Mostrar cronômetro ⏱️</span></span><p class="nota">Ligado, o Cronômetro (Descanso e Tabata) aparece no rodapé e o descanso começa ao marcar uma série.</p></label><label class="caixa"><span class="lin"><input type="checkbox" data-cfg="referencias" ${E.settings.referencias?'checked':''}><span>Mostrar referências 🎬</span></span><p class="nota">Ligado, cada exercício mostra as referências na ficha de treino, e não apenas na biblioteca.</p></label><div class="caixa"><div class="dupla"><button data-a="backup">⬆️ Exportar</button><button data-a="restaura">⬇️ Importar</button></div><p class="nota">Salve uma cópia dos seus treinos, registros e referências. Faça isso antes de limpar ou de trocar de celular.</p>${vBackup()}</div><label class="caixa"><span class="lin"><input type="checkbox" data-cfg="sempreAbas" ${E.settings.sempreAbas?'checked':''}><span>Sempre exibir os treinos no topo</span></span><p class="nota">Ligado, a linha A B C… também aparece no calendário, nos gráficos e nas configurações.</p></label><div class="caixa"><label class="lin"><input type="checkbox" data-cfg="menos" ${E.settings.menos?'checked':''}><span>Às vezes, menos é mais</span></label><p class="nota">Ligado, o app tira a frescura. Carga, referências, notas e cronômetro ficam guardados.</p>${E.settings.menos?`<div class="niveis">${[['Sem carga','Só marcar as séries. Volume em séries e repetições.'],['Só presença','Um toque em “Treinei hoje” marca o calendário.'],['Só a ficha','Olha, treina e pronto. Nada é registrado.']].map(([t,d],i)=>`<button data-a="nivel" data-n="${i+1}" class="${E.settings.nivel===i+1?'ativo':''}" aria-pressed="${E.settings.nivel===i+1}"><b>${i+1}. ${t}</b><small>${d}</small></button>`).join('')}</div>`:''}</div><label class="caixa"><span class="lin"><input type="checkbox" data-cfg="cardio" ${E.settings.cardio?'checked':''}><span>Marcar cardio separado 🏃</span></span><p class="nota">Ligado, aparece o botão 🏃 no rodapé para registrar um cardio fora dos treinos.</p></label><div class="caixa"><label class="lin"><input type="checkbox" data-cfg="lembrar" ${E.settings.lembrar?'checked':''}><span>Lembrar de exportar backup 🔔</span></label><label class="cada">A cada <input id="cfg-dias" inputmode="numeric" maxlength="3" value="${E.settings.dias}" aria-label="Dias entre os lembretes"> dias</label><p class="nota">Marcado, o app avisa ao ser aberto quando passar esse tempo sem exportar.</p></div><div class="caixa"><button class="perigo" data-a="limpar">Limpar 🧹</button><p class="nota">Você escolhe o que apagar. As opções acima são mantidas.</p></div>`}
+function vCfg(){return`<h3>Tema</h3><div class="temas">${TEMAS.map(([id,nome,bg,cor])=>`<button data-a="tema" data-t="${id}" class="${E.settings.tema===id?'ativo':''}" aria-pressed="${E.settings.tema===id}"><i style="background:linear-gradient(135deg,${bg} 50%,${cor} 50%)"></i>${nome}</button>`).join('')}</div><label class="caixa"><span class="lin"><input type="checkbox" data-cfg="cronometro" ${E.settings.cronometro?'checked':''}><span>Mostrar cronômetro ⏱️</span></span><p class="nota">Ligado, o Cronômetro (Descanso e Tabata) aparece no rodapé e o descanso começa ao marcar uma série.</p></label><label class="caixa"><span class="lin"><input type="checkbox" data-cfg="referencias" ${E.settings.referencias?'checked':''}><span>Mostrar referências 🎬</span></span><p class="nota">Ligado, cada exercício mostra as referências na ficha de treino, e não apenas na biblioteca.</p></label><div class="caixa"><div class="dupla"><button data-a="backup">⬆️ Exportar</button><button data-a="restaura">⬇️ Importar</button></div><p class="nota">Salve uma cópia dos seus treinos, registros e referências. Faça isso antes de limpar ou de trocar de celular.</p>${vBackup()}</div>${vNuvem()}<label class="caixa"><span class="lin"><input type="checkbox" data-cfg="sempreAbas" ${E.settings.sempreAbas?'checked':''}><span>Sempre exibir os treinos no topo</span></span><p class="nota">Ligado, a linha A B C… também aparece no calendário, nos gráficos e nas configurações.</p></label><div class="caixa"><label class="lin"><input type="checkbox" data-cfg="menos" ${E.settings.menos?'checked':''}><span>Às vezes, menos é mais</span></label><p class="nota">Ligado, o app tira a frescura. Carga, referências, notas e cronômetro ficam guardados.</p>${E.settings.menos?`<div class="niveis">${[['Sem carga','Só marcar as séries. Volume em séries e repetições.'],['Só presença','Um toque em “Treinei hoje” marca o calendário.'],['Só a ficha','Olha, treina e pronto. Nada é registrado.']].map(([t,d],i)=>`<button data-a="nivel" data-n="${i+1}" class="${E.settings.nivel===i+1?'ativo':''}" aria-pressed="${E.settings.nivel===i+1}"><b>${i+1}. ${t}</b><small>${d}</small></button>`).join('')}</div>`:''}</div><label class="caixa"><span class="lin"><input type="checkbox" data-cfg="cardio" ${E.settings.cardio?'checked':''}><span>Marcar cardio separado 🏃</span></span><p class="nota">Ligado, aparece o botão 🏃 no rodapé para registrar um cardio fora dos treinos.</p></label><div class="caixa"><label class="lin"><input type="checkbox" data-cfg="lembrar" ${E.settings.lembrar?'checked':''}><span>Lembrar de exportar backup 🔔</span></label><label class="cada">A cada <input id="cfg-dias" inputmode="numeric" maxlength="3" value="${E.settings.dias}" aria-label="Dias entre os lembretes"> dias</label><p class="nota">Marcado, o app avisa ao ser aberto quando passar esse tempo sem exportar.</p></div><div class="caixa"><button class="perigo" data-a="limpar">Limpar 🧹</button><p class="nota">Você escolhe o que apagar. As opções acima são mantidas.</p></div>`}
 function vTreino(){
   const f=fic();
   const titulo=`<div class="esp"><h2>Treino ${esc(f.letter)}<small>${esc(f.name)}</small></h2></div>`;
@@ -692,15 +693,18 @@ function nomeExporta(){
 }
 function fazBackup(){
   try{
-    const imagens={};[E,...E.arquivo].flatMap(a=>a.data).forEach(f=>f.exercises.forEach(x=>{const v=imagem(x.foto);if(v)imagens[x.foto]=v}));Object.values(E.refs).forEach(r=>{const v=imagem(r.foto);if(v)imagens[r.foto]=v});
-    const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({app:'TreinoFacil',version:5,...E,imagens})],{type:'application/json'}));a.href=u;a.download=nomeExporta();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    const a=document.createElement('a'),u=URL.createObjectURL(new Blob([conteudoBackup()],{type:'application/json'}));a.href=u;a.download=nomeExporta();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
     meta.backup=Date.now();guardaLocal();aviso('Confira o arquivo em Downloads');render();
   }catch(e){aviso('Não consegui exportar os dados')}
+}
+function conteudoBackup(){
+    const imagens={};[E,...E.arquivo].flatMap(a=>a.data).forEach(f=>f.exercises.forEach(x=>{const v=imagem(x.foto);if(v)imagens[x.foto]=v}));Object.values(E.refs).forEach(r=>{const v=imagem(r.foto);if(v)imagens[r.foto]=v});
+    return JSON.stringify({app:'TreinoFacil',version:5,...E,imagens});
 }
 async function restauraArquivo(arq){
   try{
     const x=JSON.parse(await arq.text());if(!Array.isArray(x.data)||!x.data.length)throw 0;
-    const novo=normaliza(x);if(!await pergunta('Substituir os dados atuais pelos do arquivo?'))return;
+    const novo=normaliza(x);if(!await pergunta('Substituir os dados atuais pelos do arquivo?'))return false;
     if(!x.lib){novo.lib=E.lib;novo.padrao=E.padrao}
     if(!Array.isArray(x.history)){novo.arquivo=E.arquivo;novo.history=E.history.map(r=>r.arq?r:({...r,tid:(novo.data.find(f=>f.id===r.tid)||novo.data.find(f=>f.letter===r.letter)||{id:r.tid}).id}));reletra(novo.data,novo.history)}
     if(!(x.settings&&x.settings.tema))novo.settings.tema=E.settings.tema;
@@ -710,8 +714,100 @@ async function restauraArquivo(arq){
     if(x.refs)Object.values(E.refs).forEach(r=>apagaImagem(r.foto));else novo.refs={...novo.refs,...E.refs};
     let faltou=false;
     for(const[id,v]of Object.entries(x.imagens||{}))if(/^data:image\//.test(v))try{localStorage.setItem(IMG+id,v)}catch(e){faltou=true}
-    E=novo;salvar();ver=0;tela=0;aberta=null;render();desenhaTimer();aviso(faltou?'Importado, mas faltou espaço para algumas imagens':'Dados importados');
-  }catch(e){aviso('Arquivo inválido')}
+    E=novo;salvar();ver=0;tela=0;aberta=null;render();desenhaTimer();aviso(faltou?'Importado, mas faltou espaço para algumas imagens':'Dados importados');return true;
+  }catch(e){aviso('Arquivo inválido');return false}
+}
+/* ---------- backup no Google Drive ---------- */
+// só funciona no endereço publicado, que é o autorizado no Google
+const NUVEM=location.hostname==='cesarhvalentino.github.io';
+const CLIENTE='78084051915-268q1g0736df4j71m48r7c8mtj8fhiug.apps.googleusercontent.com';
+const ESCOPO='https://www.googleapis.com/auth/drive.file',NOME_NUVEM='treinofacil-backup.json';
+let gToken=null,gPedido=null,gCarregando=false;
+function carregaGoogle(){
+  if(!NUVEM||gToken||gCarregando)return;gCarregando=true;
+  const t=document.createElement('script');t.src='https://accounts.google.com/gsi/client';
+  t.onload=()=>{gToken=google.accounts.oauth2.initTokenClient({client_id:CLIENTE,scope:ESCOPO,
+    callback:r=>{const p=gPedido;gPedido=null;if(!p)return;
+      if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,ESCOPO)){p.nao('permissao');return}
+      p.sim({t:r.access_token,ate:Date.now()+(Number(r.expires_in||3600)-60)*1000})},
+    error_callback:()=>{const p=gPedido;gPedido=null;if(p)p.nao('janela')}})};
+  t.onerror=()=>{gCarregando=false;t.remove()};
+  document.head.appendChild(t);
+}
+// precisa ser chamado direto de um toque: o Google pode abrir uma janela
+function pedeAcesso(){
+  const d=meta.drive;
+  if(d&&d.tk&&d.tk.ate>Date.now())return Promise.resolve(d.tk);
+  if(!gToken){carregaGoogle();return Promise.reject('carregando')}
+  return new Promise((sim,nao)=>{gPedido={sim,nao};gToken.requestAccessToken({prompt:''})});
+}
+async function gd(tk,url,op={}){
+  const r=await fetch('https://www.googleapis.com/'+url,{...op,headers:{Authorization:'Bearer '+tk.t,...op.headers}});
+  if(r.status===401&&meta.drive){delete meta.drive.tk;guardaLocal()}
+  if(!r.ok)throw'http';return r;
+}
+const procura=async tk=>(await(await gd(tk,'drive/v3/files?q='+encodeURIComponent(`name='${NOME_NUVEM}' and trashed=false`)+'&orderBy=modifiedTime desc&fields=files(id,modifiedTime)')).json()).files[0];
+async function envia(tk,id){
+  const corpo=conteudoBackup(),tipo='application/json';let r;
+  if(id)r=await gd(tk,`upload/drive/v3/files/${id}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':tipo},body:corpo});
+  else{const b='treinofacil'+Date.now();
+    r=await gd(tk,'upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+      body:`--${b}\r\nContent-Type: ${tipo}; charset=UTF-8\r\n\r\n${JSON.stringify({name:NOME_NUVEM,mimeType:tipo})}\r\n--${b}\r\nContent-Type: ${tipo}\r\n\r\n${corpo}\r\n--${b}--`})}
+  const a=await r.json();
+  Object.assign(meta.drive,{id:a.id,mod:a.modifiedTime,quando:Date.now(),pausado:false,erro:false});meta.backup=Date.now();guardaLocal();
+}
+const quandoNuvem=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function falhou(e){
+  aviso(e==='carregando'?'Carregando o Google… toque de novo':e==='janela'?'A janela do Google não abriu ou foi fechada':e==='permissao'?'Marque a permissão do Drive para fazer o backup':'Não consegui falar com o Drive. Confira a internet.');
+}
+async function baixaNuvem(tk,f){
+  const texto=await(await gd(tk,`drive/v3/files/${f.id}?alt=media`)).text();
+  const drive=meta.drive;
+  if(!await restauraArquivo({text:async()=>texto}))return false;
+  meta.drive=Object.assign(drive,{id:f.id,mod:f.modifiedTime,quando:Date.parse(f.modifiedTime),pausado:false,erro:false});meta.backup=Date.now();guardaLocal();render();return true;
+}
+async function conectaNuvem(){
+  try{
+    const tk=await pedeAcesso(),f=await procura(tk);meta.drive={tk};guardaLocal();
+    if(!f){await envia(tk);aviso('Drive conectado e backup feito')}
+    else if(await pergunta('Já existe um backup no seu Drive, de '+quandoNuvem(f.modifiedTime)+'.\n\nRestaurar neste aparelho?','Não','Restaurar')&&await baixaNuvem(tk,f)){}
+    else if(await pergunta('Substituir o backup do Drive pelos dados deste aparelho?','Não','Substituir')){await envia(tk,f.id);aviso('Backup substituído')}
+    else{meta.drive.pausado=true;guardaLocal();aviso('Drive conectado. Backup automático pausado.')}
+  }catch(e){falhou(e)}
+  render();
+}
+async function backupNuvem(manual){
+  const d=meta.drive;if(!NUVEM||!d||(!manual&&d.pausado))return;
+  try{
+    const tk=await pedeAcesso();d.tk=tk;
+    const f=await procura(tk);
+    // outro aparelho gravou depois: não passar por cima sem perguntar
+    if(f&&f.modifiedTime!==d.mod){
+      if(!manual){d.pausado=true;guardaLocal();aviso('O backup do Drive é de outro aparelho. Veja em ⚙.');render();return}
+      if(!await pergunta('O backup do Drive, de '+quandoNuvem(f.modifiedTime)+', não foi feito por este aparelho agora.\n\nSubstituir pelos dados daqui?','Não','Substituir'))return;
+    }
+    await envia(tk,f&&f.id);aviso(manual?'Backup feito no Drive':'Treino salvo e backup no Drive ✓');
+  }catch(e){d.erro=true;guardaLocal();if(manual)falhou(e);else aviso('Treino salvo, mas o backup no Drive não foi feito')}
+  render();
+}
+async function restauraNuvem(){
+  try{
+    const tk=await pedeAcesso();meta.drive.tk=tk;
+    const f=await procura(tk);if(!f){aviso('Ainda não há backup no Drive');return}
+    if(await pergunta('Restaurar o backup de '+quandoNuvem(f.modifiedTime)+'?','Não','Restaurar'))await baixaNuvem(tk,f);
+  }catch(e){falhou(e)}
+}
+async function saiNuvem(){
+  if(!await pergunta('Desconectar o Google Drive?\n\nO arquivo de backup continua no seu Drive.','Não','Desconectar'))return;
+  const tk=meta.drive&&meta.drive.tk;if(tk&&window.google)google.accounts.oauth2.revoke(tk.t,()=>{});
+  delete meta.drive;guardaLocal();aviso('Drive desconectado');render();
+}
+function vNuvem(){
+  if(!NUVEM)return'';carregaGoogle();
+  const d=meta.drive,priv='<a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>';
+  if(!d)return`<div class="caixa"><button data-a="gConecta">☁️ Conectar Google Drive</button><p class="nota">O backup vai para o seu próprio Drive e é atualizado ao finalizar cada treino. ${priv}</p></div>`;
+  const estado=d.pausado?'<p class="alerta">Backup automático pausado. Toque em “Fazer backup agora” ou “Restaurar”.</p>':d.erro?'<p class="alerta">O último backup não foi feito. Toque em “Fazer backup agora”.</p>':`<p class="nota">${d.quando?'Último backup no Drive: '+quandoNuvem(d.quando)+'.':'Nenhum backup ainda.'}</p>`;
+  return`<div class="caixa"><b>☁️ Google Drive conectado</b><div class="dupla"><button data-a="gEnvia">Fazer backup agora</button><button data-a="gRestaura">Restaurar do Drive</button></div>${estado}<button data-a="gSai">Desconectar</button><p class="nota">${priv}</p></div>`;
 }
 function vBackup(){
   const dias=meta.backup?Math.floor((Date.now()-meta.backup)/864e5):null;
@@ -980,8 +1076,8 @@ const acoes={
   fim:async()=>{const f=E.data[tela];if(!f.exercises.some(x=>x.series.length)){aviso('Marque ao menos uma série');return}if(!await pergunta('Finalizar o treino '+f.letter+'?'))return;
     const simples=nv()===1,reg={dia:iso(new Date()),ts:Date.now(),tid:f.id,letter:f.letter,name:f.name,nota:simples?'':(f.nota||'').trim(),exercises:f.exercises.map(x=>({name:x.name,sets:x.sets,reps:x.reps,load:x.load,series:x.series.map(v=>({...v}))}))};
     if(simples)semCarga(reg);else f.nota='';
-    E.history.push(reg);f.exercises.forEach(x=>{x.series=[];x.extra=0});aberta=null;salvar();zera();aviso('Treino salvo no calendário')},
-  presenca:()=>{const f=E.data[tela];E.history.push(soPresenca(f,iso(new Date())));salvar();aviso('Treino salvo no calendário')},
+    E.history.push(reg);f.exercises.forEach(x=>{x.series=[];x.extra=0});aberta=null;salvar();zera();aviso('Treino salvo no calendário');backupNuvem()},
+  presenca:()=>{const f=E.data[tela];E.history.push(soPresenca(f,iso(new Date())));salvar();aviso('Treino salvo no calendário');backupNuvem()},
   nivel:d=>{E.settings.nivel=+d.n;aberta=null;salvar()},
   mesAnt:()=>{escolhendo=false;mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);diaSel=null},
   mesProx:()=>{escolhendo=false;mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);diaSel=null},
@@ -990,6 +1086,7 @@ const acoes={
   ref:d=>abreRef(fic().exercises[d.j]),
   tema:d=>{E.settings.tema=d.t;salvar()},
   backup:()=>{fazBackup()},
+  gConecta:()=>{conectaNuvem()},gEnvia:()=>{backupNuvem(true)},gRestaura:()=>{restauraNuvem()},gSai:()=>{saiNuvem()},
   restaura:()=>arquivo.click()
 };
 const estado=()=>JSON.stringify([rasc.pos,rasc.name,rasc.exercises]);
@@ -1039,6 +1136,7 @@ setInterval(tique,200);
 // reserva no fim da página o espaço da barra fixa, qualquer que seja a altura dela
 new ResizeObserver(()=>{$('#app').style.paddingBottom=$('#rodape').offsetHeight+'px'}).observe($('#rodape'));
 render();desenhaTimer();lembraBackup();
+if(meta.drive)carregaGoogle();
 </script>
 </body>
 </html>
