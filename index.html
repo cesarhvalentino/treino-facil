@@ -149,6 +149,13 @@ label{font-size:.8rem;color:var(--muted)}
 .aviso button{display:block;margin-left:auto;background:none;border:0;color:var(--muted);padding:8px 0;font-size:.85rem}
 button.pino{float:right;margin:8px 0 6px;background:none;border:1px solid var(--line);border-radius:10px;padding:6px 12px}
 .temas{clear:both}
+#meunome{display:flex;align-items:center;gap:8px}#meunome>button{flex:none}
+#meunome input{flex:1;min-width:0;min-height:36px;padding:4px 10px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px;font-size:1rem}
+.nomeficha{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+.linhaficha{display:flex;gap:8px;align-items:stretch}.linhaficha .cartao{flex:1;min-width:0}.linhaficha .lapis{flex:none;width:48px;margin-top:10px;padding:0}
+div.cartao{background:var(--surface);border-radius:12px}
+.editanome{display:flex;gap:8px;margin-top:8px}.editanome input{flex:1;min-width:0;padding:6px 10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;font-size:1rem}
+.dia-treino.retro{position:relative}#muda-dia{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -212,7 +219,7 @@ function normaliza(e){
   fichas.forEach(f=>f.exercises.forEach(x=>{if(x.lib&&(x.video||x.foto)){if(!refs[x.lib])refs[x.lib]={video:x.video,foto:x.foto};x.video=x.foto=''}}));
   const desc={};Object.entries((e&&e.desc)||{}).forEach(([k,v])=>{if(v)desc[k]=String(v)});
   const cardio=(e&&Array.isArray(e.cardio)?e.cardio:[]).filter(c=>c&&/^\d{4}-\d{2}-\d{2}$/.test(c.dia)&&c.tipo).map(c=>({id:String(c.id||uid()),dia:c.dia,tipo:String(c.tipo),min:num(c.min,0,999,0),km:num(c.km,0,999,0),nota:String(c.nota||'')}));
-  return{refs,desc,cardio,lib:bib,padrao:{sets:num(P.sets,0,12,3),reps:String(P.reps||'12')},salvoEm:Number(e&&e.salvoEm)||0,arquivo:(e&&Array.isArray(e.arquivo)?e.arquivo:[]).map(a=>({data:(a&&Array.isArray(a.data)?a.data:[]).map(f=>({id:String(f.id),letter:String(f.letter||'').slice(0,1),name:String(f.name||''),exercises:(f.exercises||[]).map(x=>({name:String(x.name||''),sets:num(x.sets,0,12,3),reps:String(x.reps??''),load:num(x.load,0,999,0),video:linkOk(x.video),foto:String(x.foto||''),lib:String(x.lib||'')}))}))})),data:fichas,history:historico,settings:{tema:['oceano','grama','terra','vulcao','claro','escuro'].includes(s.tema)?s.tema:'oceano',cronometro:s.cronometro===true,referencias:s.referencias===true,cardio:s.cardio===true,sempreAbas:s.sempreAbas===true,menos:s.menos===true,nivel:[1,2,3].includes(s.nivel)?s.nivel:1,lembrar:s.lembrar===true,dias:Math.round(num(s.dias,1,365,30)),modo:s.modo==='tabata'?'tabata':'descanso',descanso:num(s.descanso,1,5999,60),trabalho:num(s.trabalho,1,5999,20),pausa:num(s.pausa,1,5999,10),rodadas:num(s.rodadas,1,99,8)}};
+  return{refs,desc,cardio,lib:bib,padrao:{sets:num(P.sets,0,12,3),reps:String(P.reps||'12')},salvoEm:Number(e&&e.salvoEm)||0,nomeFicha:String((e&&e.nomeFicha)||'').slice(0,30),arquivo:(e&&Array.isArray(e.arquivo)?e.arquivo:[]).map(a=>({nome:String((a&&a.nome)||'').slice(0,30),data:(a&&Array.isArray(a.data)?a.data:[]).map(f=>({id:String(f.id),letter:String(f.letter||'').slice(0,1),name:String(f.name||''),exercises:(f.exercises||[]).map(x=>({name:String(x.name||''),sets:num(x.sets,0,12,3),reps:String(x.reps??''),load:num(x.load,0,999,0),video:linkOk(x.video),foto:String(x.foto||''),lib:String(x.lib||'')}))}))})),data:fichas,history:historico,settings:{tema:['oceano','grama','terra','vulcao','claro','escuro'].includes(s.tema)?s.tema:'oceano',cronometro:s.cronometro===true,referencias:s.referencias===true,cardio:s.cardio===true,sempreAbas:s.sempreAbas===true,menos:s.menos===true,nivel:[1,2,3].includes(s.nivel)?s.nivel:1,lembrar:s.lembrar===true,dias:Math.round(num(s.dias,1,365,30)),modo:s.modo==='tabata'?'tabata':'descanso',descanso:num(s.descanso,1,5999,60),trabalho:num(s.trabalho,1,5999,20),pausa:num(s.pausa,1,5999,10),rodadas:num(s.rodadas,1,99,8)}};
 }
 let semMemoria=false,E,meta={};
 try{
@@ -323,7 +330,7 @@ function limpa_(o){
   else{
     if(o.has('antigas')){E.arquivo=[];E.history=E.history.filter(r=>!r.arq)}
     if(o.has('reg')){E.cardio=[];E.history=[];E.data.forEach(f=>{f.nota='';f.exercises.forEach(x=>{x.series=[];x.extra=0})})}
-    if(o.has('ficha')){E.data=[{id:uid(),letter:'A',name:'',exercises:[]}];reletra(E.data,E.history)}
+    if(o.has('ficha')){E.nomeFicha='';nomeDig=null;E.data=[{id:uid(),letter:'A',name:'',exercises:[]}];reletra(E.data,E.history)}
     if(o.has('bib')){E.desc={};const ids=E.lib.ex.map(x=>x.id);E.lib={grupos:[],ex:[]};limpaRefs(ids)}
     if(o.has('refs')){E.refs={};[E,...E.arquivo].flatMap(a=>a.data).forEach(f=>f.exercises.forEach(x=>{x.video=x.foto=''}))}
   }
@@ -341,13 +348,23 @@ const fdata=()=>ver?E.arquivo[ver-1].data:E.data;
 const fhist=()=>E.history.filter(r=>(r.arq||0)===ver);
 const periodo=n=>{const d=E.history.filter(r=>(r.arq||0)===n).map(r=>r.dia).sort();if(!d.length)return'sem treinos finalizados';return data(d[0])+(n?' a '+data(d[d.length-1]):' até hoje')};
 const nomeFicha=()=>'Ficha '+(ver||E.arquivo.length+1);
+let editaF=null; // ficha da lista com o nome em edição: {n,texto}; n=0 é a atual
+const nomeDe=n=>n?(E.arquivo[n-1]||{}).nome||'':E.nomeFicha;
+function guardaNomeLista(){if(!editaF)return;const v=editaF.texto.trim();if(editaF.n)E.arquivo[editaF.n-1].nome=v;else{E.nomeFicha=v;nomeDig=null}editaF=null;salvar();render()}
 function vFichas(){
-  const item=(n,num,atual)=>`<button class="cartao" style="--c:${atual?'var(--text)':'var(--muted)'}" ${nv()<2?'data-a="verFicha"':''} data-n="${n}"><b>Ficha ${num}${atual?' (atual)':''}</b><br><span class="nota">${periodo(n)}</span></button>`;
+  const item=(n,num,atual)=>{const cor_=atual?'var(--text)':'var(--muted)',nome=nomeDe(n);
+    if(editaF&&editaF.n===n)return`<div class="cartao" style="--c:${cor_}"><b>Ficha ${num}${atual?' (atual)':''}</b><div class="editanome"><input id="nome-lista" maxlength="30" placeholder="nome da ficha" aria-label="Nome da ficha ${num}" value="${esc(editaF.texto)}"><button data-a="okNomeLista">ok</button></div></div>`;
+    return`<div class="linhaficha"><button class="cartao" style="--c:${cor_}" ${nv()<2?'data-a="verFicha"':''} data-n="${n}"><b>Ficha ${num}${nome?' · '+esc(nome):''}${atual?' (atual)':''}</b><br><span class="nota">${periodo(n)}</span></button><button class="lapis" data-a="editaNomeLista" data-n="${n}" aria-label="Editar nome da ficha ${num}">✏️</button></div>`};
   return`<h2>Fichas</h2>${item(0,E.arquivo.length+1,true)}${E.arquivo.map((a,i)=>item(i+1,i+1)).reverse().join('')}<div class="acoes"><button class="cheio" data-a="novaFicha">Nova ficha</button></div><p class="nota">${nv()<2?'Toque numa ficha para ver os gráficos e o relatório dela. ':''}Nova ficha arquiva a atual e começa um A vazio.</p>`;
 }
 function vConsulta(){return`<h2>Treinos e exercícios<small>${nomeFicha()}</small></h2>`+fdata().map(f=>`<h3 style="color:${cor(f.letter)}">Treino ${esc(f.letter)}${f.name?' · '+esc(f.name):''}</h3><div class="lista" style="border-top-color:${cor(f.letter)}">${f.exercises.map(x=>`<div class="ex">${esc(x.name)}<div class="nota">${x.sets?x.sets+' × ':''}${esc(x.reps)}${x.load&&!nv()?' · '+kg(x.load):''}</div></div>`).join('')||'<div class="ex nota">Sem exercícios.</div>'}</div>`).join('')}
 // número da ficha atual no cabeçalho; tocar abre a lista de Fichas
-const vNome=()=>`<button data-a="fichas">📁 Ficha ${ver||E.arquivo.length+1}</button>`;
+let nomeDig=null; // texto sendo digitado no nome da ficha (null: não está editando)
+function vNome(){const botao=`<button data-a="fichas">📁 Ficha ${ver||E.arquivo.length+1}</button>`;
+  if(typeof tela!=='number'||retro||ver)return botao;
+  return botao+(E.nomeFicha&&nomeDig===null?`<span class="nomeficha">${esc(E.nomeFicha)}</span><button data-a="editaNome" aria-label="Editar nome da ficha">✏️</button>`
+    :`<input id="nome-ficha" maxlength="30" placeholder="nome da ficha" aria-label="Nome da ficha" value="${esc(nomeDig??'')}"><button data-a="okNome">ok</button>`)}
+function guardaNome(){const c=$('#nome-ficha');if(!c)return;E.nomeFicha=c.value.trim();nomeDig=null;salvar();render()}
 // registro sem carga: não inventa peso que não foi anotado
 function semCarga(reg){reg.semCarga=true;reg.exercises.forEach(x=>{x.load=0;x.series.forEach(v=>v.kg=0)})}
 const soPresenca=(f,dia)=>({dia,ts:dia===iso(new Date())?Date.now():new Date(dia+'T12:00').getTime(),tid:f.id,letter:f.letter,name:f.name,presenca:true,exercises:[]});
@@ -375,12 +392,16 @@ const acoesRetro={
       let i=E.history.length;while(i&&E.history[i-1].dia>dia)i--;E.history.splice(i,0,soPresenca(f,dia));salvar();aviso('Treino salvo no calendário');backupNuvem();return}
     retro={dia:diaSel,f:copiaPara(E.data[+d.i],diaSel)};tela=+d.i;aberta=null;escolhendo=false;scrollTo(0,0)},
   editaReg:d=>{const r=E.history[+d.i];retro={dia:r.dia,i:+d.i,reg:r,f:copiaRegistro(r)};tela=0;aberta=null;escolhendo=false;scrollTo(0,0)},
-  retroCancela:async()=>{if(!await pergunta(retro.i!=null?'Descartar as alterações?':'Descartar este registro?'))return;diaSel=retro.dia;retro=null;aberta=null;tela='cal';scrollTo(0,0)},
+  retroCancela:async()=>{if(!await pergunta(retro.i!=null?'Descartar as alterações?':'Descartar este registro?'))return;diaSel=retro.i!=null?retro.reg.dia:retro.dia;retro=null;aberta=null;tela='cal';scrollTo(0,0)},
   retroSalva:async()=>{const f=retro.f,dia=retro.dia;if(!f.exercises.some(x=>x.series.length)){aviso('Marque ao menos uma série');return}
-    if(retro.i!=null){if(!await pergunta('Salvar as alterações?'))return;
+    if(retro.i!=null){const reg=retro.reg,mudou=dia!==reg.dia;
+      const repetido=mudou&&E.history.some(r=>r!==reg&&r.tid===reg.tid&&(r.arq||0)===(reg.arq||0)&&r.dia===dia);
+      if(!await pergunta(mudou?(repetido?'Já existe um Treino '+f.letter+' em '+data(dia)+'.\n\n':'')+'Salvar e mudar o treino de '+data(reg.dia)+' para '+data(dia)+'?':'Salvar as alterações?'))return;
       retro.reg.exercises=f.exercises.map(x=>({name:x.name,sets:x.sets,reps:x.reps,load:x.load,series:x.series.map(v=>({...v}))}));
       retro.reg.nota=(f.nota||'').trim();
-      retro=null;aberta=null;tela='cal';diaSel=dia;salvar();scrollTo(0,0);aviso('Registro atualizado');return}
+      if(mudou){const hora=new Date(reg.ts||new Date(reg.dia+'T12:00').getTime()),[a,m,d]=dia.split('-');hora.setFullYear(+a,m-1,+d);reg.ts=hora.getTime();reg.dia=dia;
+        E.history.splice(E.history.indexOf(reg),1);let i=E.history.length;while(i&&E.history[i-1].dia>dia)i--;E.history.splice(i,0,reg);mes=new Date(+a,m-1,1)}
+      retro=null;aberta=null;tela='cal';diaSel=dia;salvar();scrollTo(0,0);aviso(mudou?'Treino movido para '+data(dia):'Registro atualizado');if(mudou)backupNuvem();return}
     if(!await pergunta('Salvar o treino '+f.letter+' em '+data(dia)+'?'))return;
     const reg={dia,ts:dia===iso(new Date())?Date.now():new Date(dia+'T12:00').getTime(),tid:f.id,letter:f.letter,name:f.name,nota:(f.nota||'').trim(),exercises:f.exercises.map(x=>({name:x.name,sets:x.sets,reps:x.reps,load:x.load,series:x.series.map(v=>({...v}))}))};
     if(nv())semCarga(reg);
@@ -393,6 +414,7 @@ function render(){
   aplicaTema();
   // ficha antiga só vale nos gráficos, relatório e lista de exercícios dela
   if(!['graf','rel','consulta'].includes(tela))ver=0;
+  if(tela!=='fichas')editaF=null;
   // opção: fora da tela de treino, sem a linha de treinos
   if(typeof tela==='number')ultimoTreino=tela;
   const limpo=!E.settings.sempreAbas&&typeof tela==='string'&&!['form','lib','rel'].includes(tela)&&!retro;
@@ -444,7 +466,7 @@ function vTreino(){
       const campo=(c,rot,val,modo)=>`<div class="ajuste"><span>${rot}</span><button data-a="passo" data-c2="${c}" data-p="-1" aria-label="${rot}: menos">−</button><input data-s="${c}" inputmode="${modo}" value="${val}" aria-label="${rot} da série"><button data-a="passo" data-c2="${c}" data-p="1" aria-label="${rot}: mais">+</button></div>`;
       painel=`<div class="painel"><b>Série ${aberta.k+1}</b>${tempo?'':campo('reps','Repetições',v.reps,'numeric')}${campo('kg','Carga total',v.kg,'decimal')}<div class="acoes"><button data-a="apagaSerie">Apagar série</button><button class="cheio" data-a="fecha">OK</button></div></div>`}
     return`<div class="ex ${x.series.length>=planejadas?'feito':''}"><div class="nome"><b>${j+1}</b><span>${esc(x.name)}</span><em>${x.sets?x.sets+' × ':''}${esc(x.reps)}</em></div>${E.settings.referencias&&!nv()&&!(retro&&retro.i!=null)?vRef(x,j):''}${nv()>=2?'':`<div class="linha"><div class="bolas">${bolas}<button class="bola mais" data-a="maisSerie" data-j="${j}" aria-label="Série extra">+</button>${tira}</div>${painel}${nv()?'':`<div class="info"><span id="v${j}">${textoVolume(x)}</span><div class="carga"><button data-a="menos" data-j="${j}" aria-label="Menos ${incDe(x)} kg">−</button><input data-c="load" data-j="${j}" inputmode="decimal" value="${x.load}" aria-label="Carga total em kg"><small>kg<br>total</small><button data-a="mais" data-j="${j}" aria-label="Mais ${incDe(x)} kg">+</button><button class="inc" data-a="incAbre" data-j="${j}" aria-label="Incremento de carga: ${incDe(x)} kg">ⓘ</button></div></div>`}</div>`}${ant?`<div class="nota">Última vez: ${esc(resumo(ant))}</div>`:''}</div>`}).join('');
-  return`<div class="dia-treino${retro?' retro':''}">${textoDia()}</div><div class="titulo"><div class="letra">${esc(f.letter)}</div>${titulo}${retro?'':'<button data-a="editar">Editar</button>'}</div><div class="lista">${lista||`<div class="ex nota">Sem exercícios. Toque em ${E.data.length===1?'➕🏋️ para montar o treino':'Editar para adicionar'}.</div>`}</div>${lista&&!nv()?`<label class="notas">Notas pessoais 📝<textarea data-nota rows="3" maxlength="500" placeholder="${DICA_NOTA}">${esc(f.nota||'')}</textarea></label>`:''}`;
+  return`<div class="dia-treino${retro?' retro':''}">${textoDia()}${retro&&retro.i!=null?` 📅<input type="date" id="muda-dia" max="${iso(new Date())}" value="${retro.dia}" aria-label="Mudar a data do treino">`:''}</div><div class="titulo"><div class="letra">${esc(f.letter)}</div>${titulo}${retro?'':'<button data-a="editar">Editar</button>'}</div><div class="lista">${lista||`<div class="ex nota">Sem exercícios. Toque em ${E.data.length===1?'➕🏋️ para montar o treino':'Editar para adicionar'}.</div>`}</div>${lista&&!nv()?`<label class="notas">Notas pessoais 📝<textarea data-nota rows="3" maxlength="500" placeholder="${DICA_NOTA}">${esc(f.nota||'')}</textarea></label>`:''}`;
 }
 function vForm(){
   const letra=LETRAS[rasc.pos],total=E.data.length+(rasc.novo?1:0);
@@ -720,7 +742,7 @@ async function restauraArquivo(arq){
     if(x.refs)Object.values(E.refs).forEach(r=>apagaImagem(r.foto));else novo.refs={...novo.refs,...E.refs};
     let faltou=false;
     for(const[id,v]of Object.entries(x.imagens||{}))if(/^data:image\//.test(v))try{localStorage.setItem(IMG+id,v)}catch(e){faltou=true}
-    E=novo;salvar();ver=0;tela=0;aberta=null;render();desenhaTimer();aviso(faltou?'Importado, mas faltou espaço para algumas imagens':'Dados importados');return true;
+    E=novo;nomeDig=null;salvar();ver=0;tela=treinoDaVez();aberta=null;render();desenhaTimer();aviso(faltou?'Importado, mas faltou espaço para algumas imagens':'Dados importados');return true;
   }catch(e){aviso('Arquivo inválido');return false}
 }
 /* ---------- backup no Google Drive ---------- */
@@ -1021,6 +1043,9 @@ const acoesLib={
 // nota do treino: guarda enquanto digita
 document.addEventListener('input',e=>{if(!e.target.hasAttribute('data-nota'))return;fic().nota=e.target.value;if(!retro)salvar()});
 // filtra enquanto digita, sem redesenhar o campo
+document.addEventListener('input',e=>{if(e.target.id==='nome-ficha')nomeDig=e.target.value;if(e.target.id==='nome-lista'&&editaF)editaF.texto=e.target.value});
+document.addEventListener('keydown',e=>{if(e.target.id==='nome-lista'&&e.key==='Enter'){e.target.blur();guardaNomeLista()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='nome-ficha'&&e.key==='Enter'){e.target.blur();guardaNome()}});
 document.addEventListener('input',e=>{if(e.target.id!=='lib-filtro')return;filtro=e.target.value;lsel=null;$('#lib-res').innerHTML=lg?vLib(true):vGrupos()});
 const arquivo=document.createElement('input');arquivo.type='file';arquivo.accept='.json,application/json';
 arquivo.onchange=()=>{const f=arquivo.files[0];if(f)restauraArquivo(f).finally(()=>arquivo.value='')};
@@ -1036,8 +1061,8 @@ const acoes={
     const n=E.arquivo.length+1;
     if(!await pergunta('Começar uma nova ficha?\n\nA Ficha '+n+' será arquivada e você começa com um A vazio. Séries marcadas e não finalizadas serão perdidas.'))return;
     if(await pergunta('Quer exportar um backup antes?','Agora não','⬆️ Exportar'))fazBackup();
-    E.arquivo.push({data:E.data.map(f=>({id:f.id,letter:f.letter,name:f.name,exercises:f.exercises.map(x=>({name:x.name,sets:x.sets,reps:x.reps,load:x.load,video:x.video,foto:x.foto,lib:x.lib}))}))});
-    atuais.forEach(r=>r.arq=n);E.data=[{id:uid(),letter:'A',name:'',exercises:[]}];ver=0;tela=0;aberta=null;salvar();zera();scrollTo(0,0);aviso('Ficha '+(n+1)+' criada')},
+    E.arquivo.push({nome:E.nomeFicha,data:E.data.map(f=>({id:f.id,letter:f.letter,name:f.name,exercises:f.exercises.map(x=>({name:x.name,sets:x.sets,reps:x.reps,load:x.load,video:x.video,foto:x.foto,lib:x.lib}))}))});
+    atuais.forEach(r=>r.arq=n);E.nomeFicha='';nomeDig=null;E.data=[{id:uid(),letter:'A',name:'',exercises:[]}];ver=0;tela=0;aberta=null;salvar();zera();scrollTo(0,0);aviso('Ficha '+(n+1)+' criada')},
   graf:()=>{scrollTo(0,0);if(typeof tela==='number')gLetra=E.data[tela].letter;aberta=null;tela='graf';gSel=null;scrollTo(0,0)},
   cfg:()=>{aberta=null;tela='cfg';scrollTo(0,0)},
   voltaTreino:()=>{ver=0;aberta=null;tela=Math.min(ultimoTreino,E.data.length-1);scrollTo(0,0)},
@@ -1092,7 +1117,7 @@ const acoes={
   ref:d=>abreRef(fic().exercises[d.j]),
   tema:d=>{E.settings.tema=d.t;salvar()},
   backup:()=>{fazBackup()},
-  aviso:()=>{meta.avisoFechado=!meta.avisoFechado;guardaLocal();render()},gConecta:()=>{conectaNuvem()},gEnvia:()=>{backupNuvem(true)},gRestaura:()=>{restauraNuvem()},gSai:()=>{saiNuvem()},
+  editaNome:()=>{nomeDig=E.nomeFicha;render();setTimeout(()=>$('#nome-ficha')?.focus())},okNome:()=>{guardaNome()},editaNomeLista:d=>{editaF={n:+d.n,texto:nomeDe(+d.n)};setTimeout(()=>$('#nome-lista')?.focus())},okNomeLista:()=>{guardaNomeLista()},aviso:()=>{meta.avisoFechado=!meta.avisoFechado;guardaLocal();render()},gConecta:()=>{conectaNuvem()},gEnvia:()=>{backupNuvem(true)},gRestaura:()=>{restauraNuvem()},gSai:()=>{saiNuvem()},
   restaura:()=>arquivo.click()
 };
 const estado=()=>JSON.stringify([rasc.pos,rasc.name,rasc.exercises]);
@@ -1110,6 +1135,7 @@ Object.assign(acoes,acoesLib);
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(acoesTimer[a]){acoesTimer[a](b.dataset);desenhaTimer()}else if(acoes[a]){const r=acoes[a](b.dataset);if(r)r.then(render);else render()}});
 document.addEventListener('change',ev=>{
+  if(ev.target.id==='muda-dia'){const v=ev.target.value;if(!retro)return;if(!v||v>iso(new Date())){ev.target.value=retro.dia;aviso('Escolha uma data até hoje');return}retro.dia=v;render();return}
   const el=ev.target,d=el.dataset;
   if(el.id==='cfg-dias'){E.settings.dias=Math.round(num(el.value,1,365,E.settings.dias));el.value=E.settings.dias;delete meta.adiado;salvar();return}
   if(d.cfg==='lembrar'){if(el.checked)meta.desde=Date.now();delete meta.adiado}
@@ -1136,12 +1162,23 @@ document.addEventListener('change',ev=>{
     else x[d.c]=el.value}
   salvar();
 });
+document.addEventListener('click',ev=>{if(ev.target.id==='muda-dia')try{ev.target.showPicker()}catch(e){}});
 document.addEventListener('focusin',ev=>{if(ev.target.matches('input[inputmode]'))ev.target.select()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)lembraBackup();const dt=$('.dia-treino');if(dt&&!document.hidden)dt.textContent=textoDia();if(!document.hidden&&T&&!T.pausado){telaAcesa(true);tique()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)lembraBackup();const dt=$('.dia-treino');if(dt&&!retro&&!document.hidden)dt.textContent=textoDia();if(!document.hidden&&T&&!T.pausado){telaAcesa(true);tique()}});
 setInterval(tique,200);
 // reserva no fim da página o espaço da barra fixa, qualquer que seja a altura dela
 new ResizeObserver(()=>{$('#app').style.paddingBottom=$('#rodape').offsetHeight+'px'}).observe($('#rodape'));
-render();desenhaTimer();lembraBackup();
+// em qual treino abrir: o que está pela metade; senão o de hoje; senão o seguinte ao último feito
+function treinoDaVez(){
+  const meio=E.data.findIndex(f=>f.exercises.some(x=>x.series.length));if(meio>=0)return meio;
+  let ult=null,i=-1;E.history.forEach(r=>{if(r.arq)return;const k=E.data.findIndex(f=>f.id===r.tid);if(k<0)return;
+    if(!ult||r.dia>ult.dia||(r.dia===ult.dia&&(r.ts||0)>=(ult.ts||0))){ult=r;i=k}});
+  return !ult?0:ult.dia===iso(new Date())?i:(i+1)%E.data.length}
+let diaAberto=iso(new Date());
+// o celular deixa o app aberto de um dia para o outro: ao voltar num dia novo, avança
+document.addEventListener('visibilitychange',()=>{const d=iso(new Date());if(document.hidden||d===diaAberto)return;diaAberto=d;
+  if(typeof tela==='number'&&!retro){tela=treinoDaVez();aberta=null;render()}});
+tela=treinoDaVez();render();desenhaTimer();lembraBackup();
 if(meta.drive)carregaGoogle();
 </script>
 </body>
