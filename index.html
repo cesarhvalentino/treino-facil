@@ -156,6 +156,8 @@ button.pino{float:right;margin:8px 0 6px;background:none;border:1px solid var(--
 div.cartao{background:var(--surface);border-radius:12px}
 .editanome{display:flex;gap:8px;margin-top:8px}.editanome input{flex:1;min-width:0;padding:6px 10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;font-size:1rem}
 .dia-treino.retro{position:relative}#muda-dia{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.icoref{background:none;border:0;padding:6px 8px;margin:-6px 0;min-height:0;vertical-align:middle}
+#menu .volta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;font-size:.75rem;line-height:1}#menu .volta b{font-size:1.3rem;line-height:.9}
 </style>
 </head>
 <body>
@@ -430,8 +432,9 @@ function render(){
   $('#voltar').innerHTML=tela==='rel'?'<button data-a="voltaGraf">‹ Voltar</button><b>Relatório</b>':tela==='lib'?(lg?'<button data-a="libVolta">‹ Grupos</button>':'<button data-a="concluiLib">‹ Voltar</button>')+'<b>Biblioteca</b>':form?`<button data-a="salvaTreino">‹ Voltar</button><b>${rasc.criar?'Criar':'Editar'} Treino</b>`:'';
   $('#voltar').style.display=tela==='rel'||form?'':'none';
   const comCardio=E.settings.cardio&&nv()<3;
-  $('#menu').style.gridTemplateColumns=`repeat(${[3,3,2,1][nv()]+(comCardio?1:0)},1fr)`;
-  $('#menu').innerHTML=(comCardio?'<button style="--c:var(--text)" data-a="cardio" aria-label="Registrar cardio">🏃</button>':'')+(nv()<3?`<button style="--c:var(--text)" class="${tela==='cal'?'ativo':''}" data-a="cal" aria-label="Calendário">📅</button>`:'')+(nv()<2?`<button style="--c:var(--text)" class="${tela==='graf'?'ativo':''}" data-a="graf" aria-label="Gráfico de evolução">📈</button>`:'')+`<button style="--c:var(--text)" class="${tela==='cfg'?'ativo':''}" data-a="cfg" aria-label="Configurações">⚙</button>`;
+  const fora=typeof tela==='string'; // fora do treino: "voltar" quadradinho no canto
+  $('#menu').style.gridTemplateColumns=(fora?'56px ':'')+`repeat(${[3,3,2,1][nv()]+(comCardio?1:0)},1fr)`;
+  $('#menu').innerHTML=(fora?'<button class="volta" style="--c:var(--text)" data-a="voltaTreino" aria-label="Voltar ao treino atual"><b>‹</b>Voltar</button>':'')+(comCardio?'<button style="--c:var(--text)" data-a="cardio" aria-label="Registrar cardio">🏃</button>':'')+(nv()<3?`<button style="--c:var(--text)" class="${tela==='cal'?'ativo':''}" data-a="cal" aria-label="Calendário">📅</button>`:'')+(nv()<2?`<button style="--c:var(--text)" class="${tela==='graf'?'ativo':''}" data-a="graf" aria-label="Gráfico de evolução">📈</button>`:'')+`<button style="--c:var(--text)" class="${tela==='cfg'?'ativo':''}" data-a="cfg" aria-label="Configurações">⚙</button>`;
   const noTreino=typeof tela==='number'&&fic().exercises.length>0;
   $('#volume').style.display=noTreino&&nv()<2?'':'none';
   const feitoHoje=noTreino&&E.history.some(r=>!r.arq&&r.tid===fic().id&&r.dia===iso(new Date()));
@@ -465,7 +468,7 @@ function vTreino(){
     if(!nv()&&aberta&&aberta.j===j&&x.series[aberta.k]){const v=x.series[aberta.k];
       const campo=(c,rot,val,modo)=>`<div class="ajuste"><span>${rot}</span><button data-a="passo" data-c2="${c}" data-p="-1" aria-label="${rot}: menos">−</button><input data-s="${c}" inputmode="${modo}" value="${val}" aria-label="${rot} da série"><button data-a="passo" data-c2="${c}" data-p="1" aria-label="${rot}: mais">+</button></div>`;
       painel=`<div class="painel"><b>Série ${aberta.k+1}</b>${tempo?'':campo('reps','Repetições',v.reps,'numeric')}${campo('kg','Carga total',v.kg,'decimal')}<div class="acoes"><button data-a="apagaSerie">Apagar série</button><button class="cheio" data-a="fecha">OK</button></div></div>`}
-    return`<div class="ex ${x.series.length>=planejadas?'feito':''}"><div class="nome"><b>${j+1}</b><span>${esc(x.name)}</span><em>${x.sets?x.sets+' × ':''}${esc(x.reps)}</em></div>${E.settings.referencias&&!nv()&&!(retro&&retro.i!=null)?vRef(x,j):''}${nv()>=2?'':`<div class="linha"><div class="bolas">${bolas}<button class="bola mais" data-a="maisSerie" data-j="${j}" aria-label="Série extra">+</button>${tira}</div>${painel}${nv()?'':`<div class="info"><span id="v${j}">${textoVolume(x)}</span><div class="carga"><button data-a="menos" data-j="${j}" aria-label="Menos ${incDe(x)} kg">−</button><input data-c="load" data-j="${j}" inputmode="decimal" value="${x.load}" aria-label="Carga total em kg"><small>kg<br>total</small><button data-a="mais" data-j="${j}" aria-label="Mais ${incDe(x)} kg">+</button><button class="inc" data-a="incAbre" data-j="${j}" aria-label="Incremento de carga: ${incDe(x)} kg">ⓘ</button></div></div>`}</div>`}${ant?`<div class="nota">Última vez: ${esc(resumo(ant))}</div>`:''}</div>`}).join('');
+    return`<div class="ex ${x.series.length>=planejadas?'feito':''}"><div class="nome"><b>${j+1}</b><span>${esc(x.name)}${iconeRef(x,j)}</span><em>${x.sets?x.sets+' × ':''}${esc(x.reps)}</em></div>${E.settings.referencias&&!nv()&&!(retro&&retro.i!=null)?vRef(x,j):''}${nv()>=2?'':`<div class="linha"><div class="bolas">${bolas}<button class="bola mais" data-a="maisSerie" data-j="${j}" aria-label="Série extra">+</button>${tira}</div>${painel}${nv()?'':`<div class="info"><span id="v${j}">${textoVolume(x)}</span><div class="carga"><button data-a="menos" data-j="${j}" aria-label="Menos ${incDe(x)} kg">−</button><input data-c="load" data-j="${j}" inputmode="decimal" value="${x.load}" aria-label="Carga total em kg"><small>kg<br>total</small><button data-a="mais" data-j="${j}" aria-label="Mais ${incDe(x)} kg">+</button><button class="inc" data-a="incAbre" data-j="${j}" aria-label="Incremento de carga: ${incDe(x)} kg">ⓘ</button></div></div>`}</div>`}${ant?`<div class="nota">Última vez: ${esc(resumo(ant))}</div>`:''}</div>`}).join('');
   return`<div class="dia-treino${retro?' retro':''}">${textoDia()}${retro&&retro.i!=null?` 📅<input type="date" id="muda-dia" max="${iso(new Date())}" value="${retro.dia}" aria-label="Mudar a data do treino">`:''}</div><div class="titulo"><div class="letra">${esc(f.letter)}</div>${titulo}${retro?'':'<button data-a="editar">Editar</button>'}</div><div class="lista">${lista||`<div class="ex nota">Sem exercícios. Toque em ${E.data.length===1?'➕🏋️ para montar o treino':'Editar para adicionar'}.</div>`}</div>${lista&&!nv()?`<label class="notas">Notas pessoais 📝<textarea data-nota rows="3" maxlength="500" placeholder="${DICA_NOTA}">${esc(f.nota||'')}</textarea></label>`:''}`;
 }
 function vForm(){
@@ -550,6 +553,8 @@ const refDe=x=>x.lib?(E.refs[x.lib]||{video:'',foto:''}):x;
 const refEditavel=x=>x.lib?(E.refs[x.lib]||(E.refs[x.lib]={video:'',foto:''})):x;
 const temRef=x=>{const r=refDe(x);return!!(r.video||imagem(r.foto))};
 const botaoRef=(x,attr)=>nv()?'':`<button ${attr}>${temRef(x)?'🎬 Ver':'+ 🎬 Referência'}</button>`;
+// "menos é mais": só o ícone ao lado do nome, quando há o que mostrar
+const iconeRef=(x,j)=>E.settings.referencias&&nv()&&!(retro&&retro.i!=null)&&(temRef(x)||descDe(x))?`<button class="icoref" data-a="ref" data-j="${j}" aria-label="Referência de ${esc(x.name)}">🎬</button>`:'';
 function vRef(x,j){return`<div class="refs">${botaoRef(x,`data-a="ref" data-j="${j}"`)}</div>`}
 async function reduz(arq){
   // GIF e WebP animado vão inteiros, para não perder a animação
